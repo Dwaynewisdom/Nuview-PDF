@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { PDFDocument } from 'pdf-lib'
 
 export default function Merge() {
@@ -17,6 +17,7 @@ export default function Merge() {
     const list = Array.from(e.target.files || [])
     const pdfs = list.filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'))
     setFiles(prev => [...prev, ...pdfs])
+    e.target.value = ''
   }
 
   function handleDropFiles(e) {
@@ -38,7 +39,7 @@ export default function Merge() {
   }
 
   function handleDragStart(e, index) {
-    try { e.dataTransfer.setData('text/plain', String(index)) } catch (err) { /* ignore */ }
+    try { e.dataTransfer.setData('text/plain', String(index)) } catch { /* ignore */ }
   }
 
   function handleDragOver(e) {

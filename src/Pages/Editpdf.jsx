@@ -1,33 +1,42 @@
-import { useState, useRef, useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 import "react-pdf/dist/Page/AnnotationLayer.css";
-
 
 pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 const SCALE = 1.5;
 
 export default function PdfEditor() {
-  const [fileBytes, setFileBytes] = useState(null); 
+  const [fileBytes, setFileBytes] = useState(null);
   const [fileUrl, setFileUrl] = useState(null);
   const [numPages, setNumPages] = useState(0);
   const [pageNum, setPageNum] = useState(1);
   const [mode, setMode] = useState("edit");
-  const [items, setItems] = useState({}); 
-  const [edits, setEdits] = useState({}); 
+  const [items, setItems] = useState({});
+  const [edits, setEdits] = useState({});
   const [exporting, setExporting] = useState(false);
-  const pageBoxRef = useRef(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    return () => {
+      if (fileUrl) {
+        URL.revokeObjectURL(fileUrl);
+      }
+    };
+  }, [fileUrl]);
 
   const onFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setError(null);
     const buf = await file.arrayBuffer();
     setFileBytes(buf.slice(0));
     setFileUrl(URL.createObjectURL(new Blob([buf], { type: "application/pdf" })));
     setItems({});
     setEdits({});
     setPageNum(1);
+    e.target.value = "";
   };
 
  
@@ -101,10 +110,17 @@ export default function PdfEditor() {
 
       const out = await pdfDoc.save();
       const blob = new Blob([out], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = "edited.pdf";
+      document.body.appendChild(a);
       a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error(err);
+      setError("Failed to export edited PDF.");
     } finally {
       setExporting(false);
     }
@@ -169,12 +185,14 @@ export default function PdfEditor() {
         )}
       </header>
 
+      {error && <p className="text-center text-sm text-red-600 mt-3">{error}</p>}
+
       {/* Canvas area */}
       <main className="flex-1 overflow-auto flex justify-center py-8">
         {!fileUrl ? (
           <p className="text-neutral-500 text-sm mt-10">Upload a PDF to start editing.</p>
         ) : (
-          <div ref={pageBoxRef} className="relative shadow-2xl" style={{ width: "fit-content" }}>
+          <div className="relative shadow-2xl" style={{ width: "fit-content" }}>
             <Document file={fileUrl} onLoadSuccess={({ numPages }) => setNumPages(numPages)}>
               <Page
                 pageNumber={pageNum}

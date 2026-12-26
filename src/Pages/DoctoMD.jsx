@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 function FileDropZone({ fileName, onFileSelect, error, setError }) {
   const inputRef = useRef(null);
@@ -17,7 +17,7 @@ function FileDropZone({ fileName, onFileSelect, error, setError }) {
     const isValidExtension = selected.name.match(/\.(pdf|docx|doc)$/i);
 
     if (!validTypes.includes(selected.type) && !isValidExtension) {
-      setError('Only DOCX files are supported. Please drop a valid document.');
+      setError('Only PDF, DOC, and DOCX files are supported. Please drop a valid document.');
       return;
     }
     setError('');
@@ -48,17 +48,20 @@ function FileDropZone({ fileName, onFileSelect, error, setError }) {
         <input
           ref={inputRef}
           type="file"
-          accept=".docx,.doc"
+          accept=".pdf,.docx,.doc"
           className="hidden"
-          onChange={(e) => handleFiles(e.target.files)}
+          onChange={(e) => {
+            handleFiles(e.target.files);
+            e.target.value = '';
+          }}
         />
-        <p className="text-xl font-semibold text-gray-700">Drag and drop a DOCX here</p>
+        <p className="text-xl font-semibold text-gray-700">Drag and drop a PDF or Word file here</p>
         <p className="mt-2 text-sm text-gray-500">Or click to browse files</p>
         <p className="mt-4 text-sm text-gray-500">{fileName || 'No file selected yet'}</p>
       </div>
       {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
       <p className="mt-4 text-sm text-gray-600">
-        Please ensure to use DOCX containing text. If necessary, you can convert your file to a word document and then return to convert it into Markdown, Images in the document may lead to long unreadable text.
+        Please ensure your document contains selectable text. Images in the document may lead to long unreadable text.
       </p>
     </div>
   );
@@ -71,7 +74,7 @@ function FileSummary({ file, onRemove }) {
     <div className="mt-6 rounded-2xl border border-gray-200 bg-gray-50 p-4 flex items-center justify-between gap-4">
       <div>
         <div className="font-semibold text-gray-800">Selected file</div>
-        <div className="text-sm text-gray-600 truncate max-w-200px sm:max-w-xs">{file.name}</div>
+        <div className="text-sm text-gray-600 truncate max-w-[200px] sm:max-w-xs">{file.name}</div>
       </div>
       <button
         type="button"
@@ -195,7 +198,7 @@ export default function DocumentToMarkdown() {
         body: formData,
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(data.error || `Conversion failed: ${response.status}`);
@@ -254,11 +257,11 @@ export default function DocumentToMarkdown() {
             </div>
 
             {/* Markdown Preview Area */}
-            <div className="flex-1 flex flex-col mt-4 min-h-250px">
+            <div className="flex-1 flex flex-col mt-4 min-h-[250px]">
               <label className="font-semibold text-gray-800 mb-2">Markdown Preview</label>
               <div className="flex-1 w-full rounded-xl border border-gray-300 bg-gray-900 p-4 overflow-hidden relative">
                 {markdown ? (
-                  <pre className="w-full h-full text-gray-100 text-sm font-mono whitespace-pre-wrap wrap break-word overflow-y-auto overflow-x-hidden custom-scrollbar">
+                  <pre className="w-full h-full text-gray-100 text-sm font-mono whitespace-pre-wrap break-words overflow-y-auto overflow-x-hidden custom-scrollbar">
                     {markdown}
                   </pre>
                 ) : (

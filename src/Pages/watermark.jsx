@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PDFDocument, rgb, degrees } from 'pdf-lib';
 
 export default function PdfWatermarker() {
@@ -10,6 +10,14 @@ export default function PdfWatermarker() {
   const [isDragging, setIsDragging] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState(null);
 
+  useEffect(() => {
+    return () => {
+      if (downloadUrl) {
+        URL.revokeObjectURL(downloadUrl);
+      }
+    };
+  }, [downloadUrl]);
+
   function handlePick() {
     inputRef.current?.click();
   }
@@ -20,6 +28,7 @@ export default function PdfWatermarker() {
     const list = Array.from(e.target.files || []);
     const pdf = list.find(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
     if (pdf) setFile(pdf);
+    e.target.value = '';
   }
 
   function handleDropFiles(e) {
